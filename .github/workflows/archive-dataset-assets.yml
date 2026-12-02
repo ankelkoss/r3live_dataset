@@ -20,7 +20,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "R3LIVE Dataset archive (CC BY-NC-SA 4.0)" --notes "Source repository: https://github.com/ziv-lin/r3live_dataset. Original public folder: $SHARE_URL. License stated by the authors: CC BY-NC-SA 4.0. Large files are split into numbered parts; per-file SHA-256 and restoration instructions are attached."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "R3LIVE Dataset archive (CC BY-NC-SA 4.0)" --notes "Source repository: https://github.com/ziv-lin/r3live_dataset. Original public folder: $SHARE_URL. License stated by the authors: CC BY-NC-SA 4.0. Large files are split into numbered parts; per-file SHA-256 and restoration instructions are attached."
 
   archive:
     needs: prepare
@@ -89,18 +89,18 @@ jobs:
           printf '# Restore %s\n\nOriginal size: %s bytes\n\nOriginal SHA-256: `%s`\n\n' "$NAME" "$bytes" "$original_sha" > "$restore"
           : > "$part_sums"
           if [ "$bytes" -lt 1800000000 ]; then
-            if ! gh release view "$TAG" --json assets --jq ".assets[].name" | grep -Fxq "$NAME"; then
-              gh release upload "$TAG" "$NAME"
+            if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[].name" | grep -Fxq "$NAME"; then
+              gh release upload "$TAG" "$NAME" --repo "$GITHUB_REPOSITORY"
             fi
             printf 'The original file is attached without splitting.\n' >> "$restore"
           else
             printf 'Concatenate numbered parts in lexical order:\n\n```bash\ncat %s.part-* > %s\nsha256sum %s\n```\n' "$NAME" "$NAME" "$NAME" >> "$restore"
             export TAG NAME GITHUB_REPOSITORY GH_TOKEN PART_SUMS="$part_sums"
-            split -b 1000M --numeric-suffixes=1 --suffix-length=3 "$NAME" "$NAME.part-" --filter='part="$FILE"; sha256sum "$part" >> "$PART_SUMS"; if ! gh release view "$TAG" --json assets --jq ".assets[].name" | grep -Fxq "$part"; then gh release upload "$TAG" "$part" --repo "$GITHUB_REPOSITORY"; fi; rm -f "$part"'
+            split -b 1000M --numeric-suffixes=1 --suffix-length=3 "$NAME" "$NAME.part-" --filter='part="$FILE"; sha256sum "$part" >> "$PART_SUMS"; if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[].name" | grep -Fxq "$part"; then gh release upload "$TAG" "$part" --repo "$GITHUB_REPOSITORY"; fi; rm -f "$part"'
           fi
           for asset in "$metadata" "$restore" "$part_sums"; do
-            if ! gh release view "$TAG" --json assets --jq ".assets[].name" | grep -Fxq "$asset"; then
-              gh release upload "$TAG" "$asset"
+            if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[].name" | grep -Fxq "$asset"; then
+              gh release upload "$TAG" "$asset" --repo "$GITHUB_REPOSITORY"
             fi
           done
 
