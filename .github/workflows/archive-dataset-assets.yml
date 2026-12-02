@@ -49,9 +49,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       NAME: ${{ matrix.file }}
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Install temporary browser
         run: |
           npm install playwright
